@@ -40,6 +40,12 @@ impl<const COMPRESSED: bool> Collection<OpenJDK<COMPRESSED>> for VMCollection {
         }
     }
 
+    fn concurrent_work_finished_no_pause() {
+        unsafe {
+            crate::CONCURRENT_MARKING_ACTIVE = 0;
+        }
+    }
+
     fn block_for_gc(_tls: VMMutatorThread) {
         unsafe {
             ((*UPCALLS).block_for_gc)();

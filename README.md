@@ -129,6 +129,25 @@ The output JDK is then found at `./build/linux-x86_64-server-release/images/jdk`
 >
 > Again: **do not use the exploded image for performance analysis**.
 
+### Building on macOS
+
+The binding also builds on macOS on Apple Silicon (aarch64). You need Xcode (not only the command line tools), a boot JDK 21, and autoconf (`brew install autoconf`).
+
+```console
+$ sh configure --disable-warnings-as-errors --with-debug-level=$DEBUG_LEVEL \
+    --with-boot-jdk=/path/to/jdk-21/Contents/Home
+$ make CONF=macosx-aarch64-server-$DEBUG_LEVEL THIRD_PARTY_HEAP=$PWD/../mmtk-openjdk/openjdk images
+```
+
+The output JDK is then found at `./build/macosx-aarch64-server-$DEBUG_LEVEL/images/jdk`.
+
+Notes:
+
+- The library is `libmmtk_openjdk.dylib` instead of `libmmtk_openjdk.so`. It sits next to `libjvm.dylib` in `lib/server`.
+- Cargo sets the dylib's install name to its absolute path under `target/`. The build resets it with `install_name_tool -id @rpath/libmmtk_openjdk.dylib`, and `libjvm.dylib` is linked with `-rpath @loader_path`, so the JDK image can be moved. If you copy a freshly built dylib into an image by hand, run the same `install_name_tool` command on it.
+- `install_name_tool` keeps the ad-hoc linker signature valid on current Xcode. If macOS kills the JVM with a code signature error, re-sign the dylib with `codesign -f -s - libmmtk_openjdk.dylib`.
+- On macOS the first 4 GB of the address space is reserved, so with compressed pointers the heap starts at 16 GB. Zero-based compressed oops then work for heaps up to 16 GB.
+
 
 ### Profile-Guided Optimized Build
 

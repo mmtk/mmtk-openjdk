@@ -226,9 +226,11 @@ void MMTkHeap::set_mmtk_options(bool set_defaults) {
     mmtk_builder_set_conc_threads(ConcGCThreads);
   }
 
+#ifdef LINUX
   if (FLAG_IS_DEFAULT(UseTransparentHugePages) == set_defaults) {
     mmtk_builder_set_transparent_hugepages(UseTransparentHugePages);
   }
+#endif
 }
 
 
@@ -366,12 +368,12 @@ void MMTkHeap::collect(GCCause::Cause cause) {//later when gc is implemented in 
     // Notify the VMCompanionThread to trigger another VM_MMTkSTWOperation.
     JNICritical_lock->notify_all();
   }
-  handle_user_collection_request((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, cause != GCCause::_java_lang_system_gc);
+  handle_user_collection_request((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), cause != GCCause::_java_lang_system_gc);
 }
 
 // Perform a full collection
 void MMTkHeap::do_full_collection(bool clear_all_soft_refs) {//later when gc is implemented in rust
-  handle_user_collection_request((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, true);
+  handle_user_collection_request((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), true);
 }
 
 void MMTkHeap::collect_as_vm_thread(GCCause::Cause cause) {
@@ -525,12 +527,12 @@ void MMTkHeap::scan_roots(OopClosure& cl) {
 }
 
 HeapWord* MMTkHeap::mem_allocate(size_t size, bool* gc_overhead_limit_was_exceeded) {
-  HeapWord* obj = Thread::current()->third_party_heap_mutator.alloc(size << LogHeapWordSize);
+  HeapWord* obj = Thread::current()->third_party_heap_mutator().alloc(size << LogHeapWordSize);
   return obj;
 }
 
 HeapWord* MMTkHeap::mem_allocate_nonmove(size_t size, bool* gc_overhead_limit_was_exceeded) {
-  return Thread::current()->third_party_heap_mutator.alloc(size << LogHeapWordSize, AllocatorLos);
+  return Thread::current()->third_party_heap_mutator().alloc(size << LogHeapWordSize, AllocatorLos);
 }
 
 void MMTkHeap::register_new_weak_handle(oop* handle) {}

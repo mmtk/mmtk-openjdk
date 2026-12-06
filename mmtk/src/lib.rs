@@ -238,11 +238,16 @@ fn set_compressed_pointer_vm_layout(builder: &mut MMTKBuilder) {
         max_heap_size <= (32usize << LOG_BYTES_IN_GBYTE),
         "Heap size is larger than 32 GB"
     );
-    let start = 0x4000_0000;
+    // macOS reserves the low 4 GB and dyld maps images up to about 14 GB.
+    let start = if cfg!(target_os = "macos") {
+        16usize << 30
+    } else {
+        0x4000_0000
+    };
     let end = match start + max_heap_size {
         end if end <= (4usize << 30) => 4usize << 30,
         end if end <= (32usize << 30) => 32usize << 30,
-        _ => 0x4000_0000 + (32usize << 30),
+        _ => start + (32usize << 30),
     };
     let constants = VMLayout {
         log_address_space: 35,

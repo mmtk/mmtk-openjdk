@@ -50,6 +50,11 @@ static OBJECT_BARRIER: sync::Lazy<CString> =
 static FIELD_LOGGING_BARRIER: sync::Lazy<CString> =
     sync::Lazy::new(|| CString::new("FieldBarrier").unwrap());
 static SATB_BARRIER: sync::Lazy<CString> = sync::Lazy::new(|| CString::new("SATBBarrier").unwrap());
+static CARD_MARKING_BARRIER: sync::Lazy<CString> =
+    sync::Lazy::new(|| CString::new("CardMarkingBarrier").unwrap());
+
+static USES_CARD_MARKING_BARRIER: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 #[no_mangle]
 pub extern "C" fn get_mmtk_version() -> *const c_char {
@@ -64,6 +69,10 @@ pub extern "C" fn mmtk_active_barrier() -> *const c_char {
             BarrierSelector::ObjectBarrier => OBJECT_BARRIER.as_ptr(),
             BarrierSelector::FieldBarrier => FIELD_LOGGING_BARRIER.as_ptr(),
             BarrierSelector::SATBBarrier => SATB_BARRIER.as_ptr(),
+            BarrierSelector::CardMarkingBarrier => {
+                USES_CARD_MARKING_BARRIER.store(true, Ordering::Relaxed);
+                CARD_MARKING_BARRIER.as_ptr()
+            }
             // In case we have more barriers in mmtk-core.
             #[allow(unreachable_patterns)]
             _ => unimplemented!(),
@@ -427,9 +436,15 @@ pub extern "C" fn mmtk_object_reference_write_post(
     target: NullableObjectReference,
 ) {
     with_mutator!(|mutator| {
-        mutator
-            .barrier()
-            .object_reference_write_post(src, slot.into(), target.into());
+        if USES_CARD_MARKING_BARRIER.load(Ordering::Relaxed) {
+            mutator
+                .barrier()
+                .object_reference_write_slow(src, slot.into(), target.into());
+        } else {
+            mutator
+                .barrier()
+                .object_reference_write_post(src, slot.into(), target.into());
+        }
     })
 }
 

@@ -188,7 +188,7 @@ static void mmtk_stop_all_mutators(void *tls, MutatorClosure closure) {
 
   JavaThreadIteratorWithHandle jtiwh;
   while (JavaThread *cur = jtiwh.next()) {
-    closure.invoke((void*)&cur->third_party_heap_mutator);
+    closure.invoke((void*)&cur->third_party_heap_mutator());
   }
 
   log_debug(gc)("Finished enumerating threads.");
@@ -323,7 +323,7 @@ static void mmtk_out_of_memory(void* tls, MMTkAllocationError err_kind) {
 }
 
 static void* mmtk_get_mmtk_mutator(void* tls) {
-  return (void*) &((Thread*) tls)->third_party_heap_mutator;
+  return (void*) &((Thread*) tls)->third_party_heap_mutator();
 }
 
 static bool mmtk_is_mutator(void* tls) {
@@ -334,7 +334,7 @@ static bool mmtk_is_mutator(void* tls) {
 static void mmtk_get_mutators(MutatorClosure closure) {
   JavaThread *thr;
   for (JavaThreadIteratorWithHandle jtiwh; (thr = jtiwh.next());) {
-    closure.invoke(&thr->third_party_heap_mutator);
+    closure.invoke(&thr->third_party_heap_mutator());
   }
 }
 
