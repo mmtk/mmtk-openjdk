@@ -83,7 +83,8 @@ ifeq ($(MMTK_SANITY), 1)
   endif
 endif
 
-LIB_MMTK := $(JVM_LIB_OUTPUTDIR)/libmmtk_openjdk.so
+LIB_MMTK_NAME := $(call SHARED_LIBRARY,mmtk_openjdk)
+LIB_MMTK := $(JVM_LIB_OUTPUTDIR)/$(LIB_MMTK_NAME)
 
 ifeq ($(DEBUG_LEVEL), release)
   CARGO_PROFILE = release
@@ -123,10 +124,18 @@ $(LIB_MMTK): FORCE
 	fi
 	echo "cd $(MMTK_RUST_ROOT) && $(CARGO_EXECUTABLE) --version && $(CARGO_EXECUTABLE) build $(CARGO_TARGET_FLAG) $(CARGO_PROFILE_FLAG) $(GC_FEATURES)"
 	cd $(MMTK_RUST_ROOT) && $(CARGO_EXECUTABLE) --version && $(CARGO_EXECUTABLE) build $(CARGO_TARGET_FLAG) $(CARGO_PROFILE_FLAG) $(GC_FEATURES)
-	mkdir -p $(JVM_LIB_OUTPUTDIR) && cp $(MMTK_RUST_ROOT)/target/$(CARGO_TARGET)/$(CARGO_PROFILE)/libmmtk_openjdk.so $(LIB_MMTK)
+	mkdir -p $(JVM_LIB_OUTPUTDIR) && cp $(MMTK_RUST_ROOT)/target/$(CARGO_TARGET)/$(CARGO_PROFILE)/$(LIB_MMTK_NAME) $(LIB_MMTK)
+ifeq ($(OPENJDK_TARGET_OS), macosx)
+	# Cargo records the dylib's absolute build path as its install name; libjvm must find it via rpath.
+	install_name_tool -id @rpath/$(LIB_MMTK_NAME) $(LIB_MMTK)
+endif
 
 JVM_LIBS += -L$(JVM_LIB_OUTPUTDIR) -lmmtk_openjdk
-JVM_LDFLAGS += '-Wl,-rpath,$$ORIGIN'
+ifeq ($(OPENJDK_TARGET_OS), macosx)
+  JVM_LDFLAGS += -Wl,-rpath,@loader_path
+else
+  JVM_LDFLAGS += '-Wl,-rpath,$$ORIGIN'
+endif
 
 FORCE:
 

@@ -226,9 +226,11 @@ void MMTkHeap::set_mmtk_options(bool set_defaults) {
     mmtk_builder_set_conc_threads(ConcGCThreads);
   }
 
+#ifdef LINUX
   if (FLAG_IS_DEFAULT(UseTransparentHugePages) == set_defaults) {
     mmtk_builder_set_transparent_hugepages(UseTransparentHugePages);
   }
+#endif
 }
 
 
