@@ -121,15 +121,29 @@ impl<const COMPRESSED: bool, F: RootsWorkFactory<OpenJDKSlot<COMPRESSED>>>
             }
 
             {
+                let generational = mmtk.get_plan().generational();
+                let mut still_young = Vec::new();
                 let mut nursery = crate::NURSERY_CODE_CACHE_ROOTS.lock().unwrap();
                 for (key, roots) in nursery.drain() {
                     nursery_slots += roots.len();
                     add_roots(&roots);
-                    mature.insert(key, roots);
                     if moves_object {
                         nmethods_to_fix.push(key);
                     }
+                    let points_to_nursery = generational.is_some_and(|gen| {
+                        roots.iter().any(|root| {
+                            OpenJDKSlot::<COMPRESSED>::from(*root)
+                                .load()
+                                .is_some_and(|object| gen.is_object_in_nursery(object))
+                        })
+                    });
+                    if points_to_nursery {
+                        still_young.push((key, roots));
+                    } else {
+                        mature.insert(key, roots);
+                    }
                 }
+                nursery.extend(still_young);
             }
         }
 

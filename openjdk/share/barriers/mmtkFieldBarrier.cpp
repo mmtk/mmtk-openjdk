@@ -7,13 +7,13 @@
 void MMTkFieldBarrierSetRuntime::load_reference(DecoratorSet decorators, oop value) const {
 #if SOFT_REFERENCE_LOAD_BARRIER
   if (CONCURRENT_MARKING_ACTIVE == 1 && value != NULL && mmtk_get_rc((void*) value) != 0)
-    ::mmtk_load_reference((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, (void*) value);
+    ::mmtk_load_reference((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), (void*) value);
 #endif
 };
 
 void MMTkFieldBarrierSetRuntime::object_probable_write(oop new_obj) const {
   if (!RC_ENABLED || mmtk_get_rc((void*) new_obj) != 0) {
-    ::mmtk_object_probable_write((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, (void*) new_obj);
+    ::mmtk_object_probable_write((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), (void*) new_obj);
   }
 }
 

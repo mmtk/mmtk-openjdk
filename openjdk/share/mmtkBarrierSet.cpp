@@ -89,6 +89,10 @@ MMTkBarrierBase* get_selected_barrier() {
   else if (strcmp(barrier, "ObjectBarrier") == 0) selected_barrier = new MMTkObjectBarrier();
   else if (strcmp(barrier, "SATBBarrier") == 0) selected_barrier = new MMTkSATBBarrier();
   else if (strcmp(barrier, "FieldBarrier") == 0) selected_barrier = new MMTkFieldBarrier();
+  else if (strcmp(barrier, "CardMarkingBarrier") == 0) {
+    mmtk_enable_barrier_fastpath = false;
+    selected_barrier = new MMTkObjectBarrier();
+  }
   else guarantee(false, "Unimplemented");
   return selected_barrier;
 }
@@ -116,17 +120,17 @@ void MMTkBarrierSet::resize_covered_region(MemRegion new_region) {
 
 
 void MMTkBarrierSet::on_thread_destroy(Thread* thread) {
-  thread->third_party_heap_mutator.flush();
-  thread->third_party_heap_mutator.destroy();
+  thread->third_party_heap_mutator().flush();
+  thread->third_party_heap_mutator().destroy();
 }
 
 void MMTkBarrierSet::on_thread_attach(Thread* thread) {
-  thread->third_party_heap_mutator.flush();
+  thread->third_party_heap_mutator().flush();
   BarrierSet::on_thread_attach(thread);
 }
 
 void MMTkBarrierSet::on_thread_detach(Thread* thread) {
-  thread->third_party_heap_mutator.flush();
+  thread->third_party_heap_mutator().flush();
 }
 
 
@@ -146,29 +150,29 @@ bool MMTkBarrierSet::is_slow_path_call(address call) {
 }
 
 void MMTkBarrierSetRuntime::object_reference_write_pre_call(void* src, void* slot, void* target) {
-  ::mmtk_object_reference_write_pre((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, src, slot, target);
+  ::mmtk_object_reference_write_pre((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), src, slot, target);
 }
 
 void MMTkBarrierSetRuntime::object_reference_write_post_call(void* src, void* slot, void* target) {
-  ::mmtk_object_reference_write_post((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, src, slot, target);
+  ::mmtk_object_reference_write_post((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), src, slot, target);
 }
 
 void MMTkBarrierSetRuntime::object_reference_write_slow_call(void* src, void* slot, void* target) {
-  ::mmtk_object_reference_write_slow((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, src, slot, target);
+  ::mmtk_object_reference_write_slow((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), src, slot, target);
 }
 
 void MMTkBarrierSetRuntime::object_reference_array_copy_pre_call(void* src, void* dst, size_t count) {
-  ::mmtk_array_copy_pre((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, src, dst, count);
+  ::mmtk_array_copy_pre((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), src, dst, count);
 }
 
 void MMTkBarrierSetRuntime::object_reference_array_copy_post_call(void* src, void* dst, size_t count) {
-  ::mmtk_array_copy_post((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, src, dst, count);
+  ::mmtk_array_copy_post((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), src, dst, count);
 }
 
 void MMTkBarrierSetRuntime::load_reference_call(void* ref) {
-  ::mmtk_load_reference((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, ref);
+  ::mmtk_load_reference((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), ref);
 }
 
 void MMTkBarrierSetRuntime::object_probable_write_pre_call(void* ref) {
-  ::mmtk_object_probable_write((MMTk_Mutator) &Thread::current()->third_party_heap_mutator, ref);
+  ::mmtk_object_probable_write((MMTk_Mutator) &Thread::current()->third_party_heap_mutator(), ref);
 }

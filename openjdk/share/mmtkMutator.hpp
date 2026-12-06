@@ -69,8 +69,14 @@ struct FLBlockList {
   char lock;
 };
 
+// Matches MI_BIN_FULL in mmtk::policy::marksweepspace::native_ms::block_list.
+const int MMTK_FREE_LIST_BINS = 49;
+
 struct MMTkFreeListAllocator {
   void* tls;
+  void* cursors[MMTK_FREE_LIST_BINS];
+  void* limits[MMTK_FREE_LIST_BINS];
+  void* nexts[MMTK_FREE_LIST_BINS];
   void* space;
   void* context;
   FLBlockList* available_blocks;
